@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INDmoney AI Portfolio Advisor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: #f5f5f5;
+            color: #1a1a1a;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #185FA5 0%, #0C447C 100%);
+            color: white;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.95;
+        }
+
+        .nav {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: transparent;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-btn.active {
+            background: rgba(255, 255, 255, 0.25);
+            border-color: white;
+        }
+
+        .content {
+            padding: 2rem;
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: #f8f8f8;
+            padding: 1.5rem;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .metric-value.positive {
+            color: #0F6E56;
+        }
+
+        .metric-value.negative {
+            color: #E24B4A;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin: 2rem 0 1.5rem;
+            color: #1a1a1a;
+        }
+
+        .chart-wrapper {
+            background: #f8f8f8;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 2rem;
+            border: 1px solid #e0e0e0;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin-bottom: 1rem;
+        }
+
+        .chart-container.small {
+            height: 280px;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .holdings-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .holding-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .holding-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .holding-card.sell {
+            border-left: 4px solid #E24B4A;
+            background: rgba(226, 75, 74, 0.02);
+        }
+
+        .holding-card.buy {
+            border-left: 4px solid #0F6E56;
+            background: rgba(15, 110, 86, 0.02);
+        }
+
+        .holding-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .holding-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #1a1a1a;
+        }
+
+        .holding-description {
+            font-size: 13px;
+            color: #666;
+            margin-top: 0.5rem;
+        }
+
+        .holding-performance {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .action-box {
+            background: #f8f8f8;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border: 1px solid #e0e0e0;
+        }
+
+        .action-title {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 14px;
+        }
+
+        .action-desc {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .action-timeline {
+            margin-top: 0.75rem;
+            padding: 0.75rem;
+            background: rgba(0, 0, 0, 0.03);
+            border-radius: 4px;
+            font-size: 12px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .insight-box {
+            background: #E6F1FB;
+            border: 1px solid #85B7EB;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #0C447C;
+        }
+
+        .insight-box strong {
+            font-weight: 600;
+        }
+
+        .icon {
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+
+        .rebalance-grid {
+            display: grid;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .rebalance-item {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .rebalance-item.sell {
+            border-left: 4px solid #E24B4A;
+        }
+
+        .rebalance-item.buy {
+            border-left: 4px solid #0F6E56;
+        }
+
+        .rebalance-item.reduce {
+            border-left: 4px solid #185FA5;
+        }
+
+        .rebalance-left {
+            flex: 1;
+        }
+
+        .rebalance-action {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 0.5rem;
+        }
+
+        .rebalance-desc {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .rebalance-amount {
+            font-size: 20px;
+            font-weight: 700;
+            margin-left: auto;
+            min-width: 120px;
+            text-align: right;
+        }
+
+        .scenario-box {
+            background: #f8f8f8;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border: 1px solid #e0e0e0;
+        }
+
+        .scenario-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .scenario-title {
+            font-weight: 600;
+        }
+
+        .scenario-return {
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .scenario-desc {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .tips-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .tip-card {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 1.5rem;
+        }
+
+        .tip-title {
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+        }
+
+        .tip-desc {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .allocation-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1.5rem 0;
+        }
+
+        .allocation-table th {
+            background: #f8f8f8;
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #e0e0e0;
+            font-size: 13px;
+        }
+
+        .allocation-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .allocation-table tr:hover {
+            background: #fafafa;
+        }
+
+        .positive-text {
+            color: #0F6E56;
+            font-weight: 600;
+        }
+
+        .negative-text {
+            color: #E24B4A;
+            font-weight: 600;
+        }
+
+        .footer {
+            padding: 2rem;
+            background: #f8f8f8;
+            border-top: 1px solid #e0e0e0;
+            text-align: center;
+            font-size: 13px;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                padding: 1rem;
+            }
+
+            .metric-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 1rem;
+            }
+
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .holding-header {
+                flex-direction: column;
+            }
+
+            .holding-performance {
+                margin-top: 0.5rem;
+            }
+
+            .nav {
+                flex-direction: column;
+            }
+
+            .nav-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>INDmoney AI Portfolio Advisor</h1>
+            <p>Interactive portfolio analysis & rebalancing recommendations</p>
+            <div class="nav">
+                <button class="nav-btn active" onclick="switchTab('overview')">Portfolio Overview</button>
+                <button class="nav-btn" onclick="switchTab('holdings')">Current Holdings</button>
+                <button class="nav-btn" onclick="switchTab('rebalance')">Rebalancing Plan</button>
+                <button class="nav-btn" onclick="switchTab('impact')">Impact Analysis</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- OVERVIEW TAB -->
+            <div id="overview" class="tab-content active">
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Total Portfolio Value</div>
+                        <div class="metric-value">₹45.2L</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">1Y Returns</div>
+                        <div class="metric-value positive">+18.5%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Gain/Loss</div>
+                        <div class="metric-value positive">+₹6.8L</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Risk (Volatility)</div>
+                        <div class="metric-value">22.3%</div>
+                    </div>
+                </div>
+
+                <div class="section-title">Portfolio Allocation by Sector</div>
+                <div class="chart-wrapper">
+                    <div class="chart-container">
+                        <canvas id="currentAllocation"></canvas>
+                    </div>
+                </div>
+
+                <div class="section-title">Sector Performance (1Y)</div>
+                <div class="chart-wrapper">
+                    <div class="chart-container">
+                        <canvas id="sectorPerformance"></canvas>
+                    </div>
+                </div>
+
+                <div class="insight-box">
+                    <strong>🔍 Key Observation:</strong> Your portfolio is heavily weighted to Tech (32%) which is performing well (+22%). However, Telecom (12%, -15%) and Retail (18%, -8%) are significant drags. Rebalancing can improve returns by 3.5-6.5% while reducing risk.
+                </div>
+            </div>
+
+            <!-- HOLDINGS TAB -->
+            <div id="holdings" class="tab-content">
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Sector Diversification</div>
+                        <div class="metric-value">5 sectors</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Total Holdings</div>
+                        <div class="metric-value">12 stocks</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Underperformers</div>
+                        <div class="metric-value negative">3 holdings</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Top 3 Concentration</div>
+                        <div class="metric-value">45%</div>
+                    </div>
+                </div>
+
+                <div class="section-title">Finance & Banking</div>
+                <div class="holdings-grid">
+                    <div class="holding-card">
+                        <div class="holding-header">
+                            <div>
+                                <div class="holding-name">HDFC Bank</div>
+                                <div class="holding-description">28% of Finance sector • ₹3.5L</div>
+                            </div>
+                            <div class="holding-performance positive-text">+12%</div>
+                        </div>
+                    </div>
+                    <div class="holding-card">
+                        <div class="holding-header">
+                            <div>
+                                <div class="holding-name">ICICI Bank</div>
+                                <div class="holding-description">26% of Finance sector • ₹3.3L</div>
+                            </div>
+                            <div class="holding-performance positive-text">+8%</div>
+                        </div>
+                    </div>
+                    <div class="holding-card">
+                        <div class="holding-header">
+                            <div>
+                                <div class="holding-name">SBI</div>
+                                <div class="holding-description">20% of Finance sector • ₹2.5L</div>
+                            </div>
+                            <div class="holding-performance negative-text">-3%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title">Technology (Top Performer ⭐)</div>
+                <div class="holdings-grid">
+                    <div class="holding-card">
+                        <div class="holding-header">
+                            <div>
+                                <div class="holding-name">TCS</div>
+                                <div class="holding-description">45% of Tech sector • ₹6.5L</div>
+                            </div>
+                            <div class="holding-performance positive-text">+22%</div>
+                        </div>
+                    </div>
+                    <div class="holding-card">
+                        <div class="holding-header">
+                            <div>
+                                <div class="holding-name">Infosys</div>
+                                <div class="holding-description">30% of Tech sector • ₹4.4L</div>
+                            </div>
+                            <div class="holding-performance positive-text">+18%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title">Telecom (⚠️ Underperforming)</div>
+                <div class="holdings-grid">
+                    <div class="holding-card sell">
+                        <div class="holding-header">
+                            <div>
+                                <div class="holding-name">Jio Financial</div>
+                                <div class="holding-description">60% of Telecom • ₹3.2L</div>
+                            </div>
+                            <div class="holding-performance negative-text">-15%</div>
+                        </div>
+                        <div class="action-box">
+                            <div class="action-title">🔴 Recommendation</div>
+                            <div class="action-desc">SELL entire position. High debt, negative outlook, rate sensitivity.</div>
+                        </div>
+                    </div>
+                    <div class="holding-card sell">
+                        <div class="holding-header">
+                            <div>
+                                <div class="holding-name">Airtel</div>
+                                <div class="holding-description">40% of Telecom • ₹2.2L</div>
+                            </div>
+                            <div class="holding-performance negative-text">-5%</div>
+                        </div>
+                        <div class="action-box">
+                            <div class="action-title">🔴 Recommendation</div>
+                            <div class="action-desc">SELL or EXIT position. Competitive pressure, margin compression risks.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="insight-box">
+                    <strong>💡 Key Insight:</strong> Telecom and Retail are your biggest drags. These sectors face structural headwinds. Exiting them frees up capital for higher-growth opportunities.
+                </div>
+            </div>
+
+            <!-- REBALANCING TAB -->
+            <div id="rebalance" class="tab-content">
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Expected Improvement</div>
+                        <div class="metric-value positive">+3.5-6.5%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">New Expected Return</div>
+                        <div class="metric-value positive">+22-25%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Risk Reduction</div>
+                        <div class="metric-value">-2.2%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Sharpe Ratio Boost</div>
+                        <div class="metric-value positive">+18%</div>
+                    </div>
+                </div>
+
+                <div class="section-title">Current vs Recommended Allocation</div>
+                <div class="comparison-grid">
+                    <div class="chart-wrapper">
+                        <h3 style="margin-bottom: 1rem;">Current Allocation</h3>
+                        <div class="chart-container small">
+                            <canvas id="beforeAllocation"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-wrapper">
+                        <h3 style="margin-bottom: 1rem;">Recommended Allocation</h3>
+                        <div class="chart-container small">
+                            <canvas id="afterAllocation"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title">Allocation Changes Summary</div>
+                <table class="allocation-table">
+                    <thead>
+                        <tr>
+                            <th>Sector</th>
+                            <th>Current → After</th>
+                            <th>Action</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Tech</strong></td>
+                            <td>32% → 42%</td>
+                            <td>BUY</td>
+                            <td class="positive-text">+₹6.5L</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Green Energy</strong></td>
+                            <td>0% → 6%</td>
+                            <td>NEW</td>
+                            <td class="positive-text">+₹2.9L</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Finance</strong></td>
+                            <td>28% → 23%</td>
+                            <td>REDUCE</td>
+                            <td class="negative-text">-₹1L</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Retail</strong></td>
+                            <td>18% → 9%</td>
+                            <td>SELL</td>
+                            <td class="negative-text">-₹4L</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Telecom</strong></td>
+                            <td>12% → 0%</td>
+                            <td>EXIT</td>
+                            <td class="negative-text">-₹5.4L</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div class="section-title">Rebalancing Moves (4-Week Plan)</div>
+                <div class="rebalance-grid">
+                    <div class="rebalance-item sell">
+                        <div class="rebalance-left">
+                            <div class="rebalance-action">🔴 SELL: Telecom Sector</div>
+                            <div class="rebalance-desc">Exit Jio Financial & Airtel entirely. Negative momentum, rate sensitive.</div>
+                            <div class="action-timeline">⏰ Week 1: Execute this trade</div>
+                        </div>
+                        <div class="rebalance-amount negative-text">-₹5.4L</div>
+                    </div>
+
+                    <div class="rebalance-item sell">
+                        <div class="rebalance-left">
+                            <div class="rebalance-action">🟡 SELL: Retail (50%)</div>
+                            <div class="rebalance-desc">Sell half of retail holdings. Consumer slowdown concerns. Keep 50% for diversification.</div>
+                            <div class="action-timeline">⏰ Week 2: Gradual exit</div>
+                        </div>
+                        <div class="rebalance-amount negative-text">-₹4L</div>
+                    </div>
+
+                    <div class="rebalance-item buy">
+                        <div class="rebalance-left">
+                            <div class="rebalance-action">🟢 BUY: Tech/IT Fund</div>
+                            <div class="rebalance-desc">Increase tech allocation from 32% to 42%. Strong fundamentals, AI boom driving growth.</div>
+                            <div class="action-timeline">⏰ Week 2-4: DCA (3 tranches of ₹2.2L each)</div>
+                        </div>
+                        <div class="rebalance-amount positive-text">+₹6.5L</div>
+                    </div>
+
+                    <div class="rebalance-item buy">
+                        <div class="rebalance-left">
+                            <div class="rebalance-action">🟢 BUY: Green Energy ETF</div>
+                            <div class="rebalance-desc">New allocation (6%). Government targets, ESG tailwind, 18-22% CAGR expected.</div>
+                            <div class="action-timeline">⏰ Week 4: Lump sum or 2 tranches</div>
+                        </div>
+                        <div class="rebalance-amount positive-text">+₹2.9L</div>
+                    </div>
+
+                    <div class="rebalance-item reduce">
+                        <div class="rebalance-left">
+                            <div class="rebalance-action">🔵 REDUCE: Finance</div>
+                            <div class="rebalance-desc">Reduce from 28% to 23%. Rate cut headwinds for banking sector margins.</div>
+                            <div class="action-timeline">⏰ Week 3-4: Gradual trim</div>
+                        </div>
+                        <div class="rebalance-amount negative-text">-₹1L</div>
+                    </div>
+                </div>
+
+                <div class="insight-box">
+                    <strong>⚡ Why This Works:</strong> You get higher returns (22-25% vs 18.5%) AND lower risk (20.1% vs 22.3%). Better risk-adjusted returns across all market scenarios. Win-win portfolio optimization.
+                </div>
+            </div>
+
+            <!-- IMPACT ANALYSIS TAB -->
+            <div id="impact" class="tab-content">
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <div class="metric-label">Estimated Gains Uplift</div>
+                        <div class="metric-value positive">+₹2-3L</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Tax Impact</div>
+                        <div class="metric-value">~₹50-70K</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Net Benefit (1Y)</div>
+                        <div class="metric-value positive">+₹1.5-2.3L</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Risk-Adjusted Return</div>
+                        <div class="metric-value positive">+18%</div>
+                    </div>
+                </div>
+
+                <div class="section-title">Scenario Analysis: What If?</div>
+                <div class="scenario-box">
+                    <div class="scenario-header">
+                        <div class="scenario-title">📈 Bull Case (Tech momentum continues)</div>
+                        <div class="scenario-return positive-text">+28-32%</div>
+                    </div>
+                    <div class="scenario-desc">Tech continues strong growth, AI adoption accelerates, Green Energy captures ESG flows. This rebalancing positions you to capture maximum upside.</div>
+                </div>
+
+                <div class="scenario-box">
+                    <div class="scenario-header">
+                        <div class="scenario-title">➡️ Base Case (Expected outcome)</div>
+                        <div class="scenario-return" style="color: #185FA5;">+22-25%</div>
+                    </div>
+                    <div class="scenario-desc">RBI holds rates steady, tech grows 15-20%, Green Energy delivers 18-22% CAGR. This is our base scenario modeling.</div>
+                </div>
+
+                <div class="scenario-box">
+                    <div class="scenario-header">
+                        <div class="scenario-title">📉 Bear Case (Market correction)</div>
+                        <div class="scenario-return negative-text">+8-12%</div>
+                    </div>
+                    <div class="scenario-desc">RBI tightens, Tech valuations compress 15%, market corrects. But Green Energy + Finance stability provide downside protection.</div>
+                </div>
+
+                <div class="section-title">Return Comparison Across Scenarios</div>
+                <div class="chart-wrapper">
+                    <div class="chart-container">
+                        <canvas id="scenarioComparison"></canvas>
+                    </div>
+                </div>
+
+                <div class="insight-box">
+                    <strong>🎯 Key Insight:</strong> Rebalancing improves returns across ALL scenarios (bull, base, bear). You get higher upside AND better downside protection. This is a true win-win risk-reward profile.
+                </div>
+
+                <div class="section-title">Implementation Tips & Best Practices</div>
+                <div class="tips-grid">
+                    <div class="tip-card">
+                        <div class="tip-title">💰 Tax-Efficient Execution</div>
+                        <div class="tip-desc">Prioritize selling long-term holdings first (>1 year) to get LTCG treatment. Estimated tax savings: ₹15-25K. Check financial year boundaries.</div>
+                    </div>
+                    <div class="tip-card">
+                        <div class="tip-title">📊 Avoid Timing Risk</div>
+                        <div class="tip-desc">Use Dollar-Cost Averaging for tech buys (3 tranches over 3 weeks). Don't try to catch the exact market bottom.</div>
+                    </div>
+                    <div class="tip-card">
+                        <div class="tip-title">⏰ Monitor & Rebalance</div>
+                        <div class="tip-desc">Review allocation every 3 months. Rebalance if any sector drifts >5% from target. Stay disciplined.</div>
+                    </div>
+                    <div class="tip-card">
+                        <div class="tip-title">⛔ Set Stop-Loss Triggers</div>
+                        <div class="tip-desc">If Tech/IT index breaks ₹48K support or Green Energy falls >15%, reassess thesis and be prepared to adjust.</div>
+                    </div>
+                    <div class="tip-card">
+                        <div class="tip-title">📱 Use MF/ETF Route</div>
+                        <div class="tip-desc">Consider Tech Index Funds & Green Energy ETFs for simplicity. Lower fees, automatic diversification within sectors.</div>
+                    </div>
+                    <div class="tip-card">
+                        <div class="tip-title">📈 Track Performance</div>
+                        <div class="tip-desc">Compare your rebalanced portfolio return vs Nifty 50 monthly. Expected outperformance: 3-5% annually.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>INDmoney AI Portfolio Advisor | Interactive Financial Planning Dashboard</p>
+            <p style="margin-top: 0.5rem; color: #999;">Disclaimer: This is an educational tool. Consult a financial advisor before making investment decisions.</p>
+        </div>
+    </div>
+
+    <script>
+        const charts = {};
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all buttons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked button
+            event.target.classList.add('active');
+            
+            // Redraw charts when tab is switched
+            setTimeout(() => {
+                Object.values(charts).forEach(chart => {
+                    if (chart && chart.resize) {
+                        chart.resize();
+                    }
+                });
+            }, 100);
+        }
+
+        function createChart(id, type, labels, data, colors = null) {
+            const ctx = document.getElementById(id);
+            if (!ctx) return;
+
+            if (charts[id]) {
+                charts[id].destroy();
+            }
+
+            const defaultColors = ['#639922', '#185FA5', '#BA7517', '#E24B4A', '#D4537E', '#0F6E56'];
+            
+            charts[id] = new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Value',
+                        data: data,
+                        backgroundColor: colors || defaultColors,
+                        borderColor: 'white',
+                        borderWidth: 2,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: type === 'bar' ? {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            }
+                        }
+                    } : {}
+                }
+            });
+        }
+
+        // Initialize charts
+        createChart('currentAllocation', 'doughnut', 
+            ['Tech 32%', 'Finance 28%', 'Retail 18%', 'Telecom 12%', 'Pharma 10%'], 
+            [32, 28, 18, 12, 10]);
+
+        createChart('sectorPerformance', 'bar',
+            ['Tech', 'Finance', 'Pharma', 'Retail', 'Telecom'],
+            [22, 12, 5, -8, -15],
+            ['#0F6E56', '#0F6E56', '#0F6E56', '#E24B4A', '#E24B4A']);
+
+        createChart('beforeAllocation', 'doughnut',
+            ['Tech 32%', 'Finance 28%', 'Retail 18%', 'Telecom 12%', 'Pharma 10%'],
+            [32, 28, 18, 12, 10]);
+
+        createChart('afterAllocation', 'doughnut',
+            ['Tech 42%', 'Finance 23%', 'Green 6%', 'Retail 9%', 'Pharma 20%'],
+            [42, 23, 6, 9, 20],
+            ['#639922', '#185FA5', '#0F6E56', '#BA7517', '#D4537E']);
+
+        createChart('scenarioComparison', 'bar',
+            ['Current', 'After Rebalance'],
+            [18.5, 24],
+            ['#999', '#0F6E56']);
+
+        console.log('INDmoney Portfolio Advisor loaded successfully!');
+    </script>
+</body>
+</html>
